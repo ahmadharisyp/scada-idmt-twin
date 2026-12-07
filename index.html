@@ -152,6 +152,17 @@
     .sld-node { cursor: help; }
     .sld-node[data-comp="relay"] { cursor: pointer; }
     .sld-node:hover rect.sld-frame { stroke: #38BDF8; }
+
+    /* Keterbacaan: teks sangat kecil dinaikkan (di luar diagram SVG) */
+    main .text-\[10px\]:not(svg *), main .text-\[10\.5px\]:not(svg *) { font-size: 11.5px !important; }
+    main .text-\[11px\]:not(svg *) { font-size: 12px !important; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #38BDF8; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .cb-trip-flash, .hmi-fault-latch, .motor-overload-vibrate { animation: none !important; } }
+    /* Ringkasan status bahasa sederhana */
+    #plainStatus { border-left: 4px solid #64748B; }
+    #plainStatus[data-k="ok"] { border-left-color: #38BDF8; }
+    #plainStatus[data-k="warn"] { border-left-color: #F59E0B; background: rgba(245,158,11,.10); }
+    #plainStatus[data-k="fault"] { border-left-color: #EF4444; background: rgba(239,68,68,.12); }
   </style>
 </head>
 <body class="bg-[#E2E8F0] dark:bg-[#0B0F14] text-slate-900 dark:text-[#E2E8F0] min-h-screen lg:h-screen lg:overflow-hidden flex flex-col transition-colors duration-150 selection:bg-sky-600 selection:text-white">
@@ -176,8 +187,8 @@
       <!-- 2. Source Toggle + Live MQTT Connection Pill -->
       <div class="flex items-center gap-2 shrink-0">
         <div class="flex items-center bg-slate-200 dark:bg-[#080B0F] p-0.5 rounded-sm border border-slate-300 dark:border-[#1E293B]" role="group" aria-label="Sumber Data">
-          <button type="button" id="srcMqttBtn" class="px-2 py-0.5 rounded-sm text-xs font-mono font-bold tracking-wide transition-colors bg-sky-600 text-white">LIVE</button>
-          <button type="button" id="srcSimBtn" class="px-2 py-0.5 rounded-sm text-xs font-mono font-bold tracking-wide transition-colors text-slate-500 dark:text-[#64748B]">SIM</button>
+          <button type="button" id="srcMqttBtn" title="LIVE: data nyata dari trainer kit lewat MQTT" class="px-2 py-0.5 rounded-sm text-xs font-mono font-bold tracking-wide transition-colors bg-sky-600 text-white">LIVE</button>
+          <button type="button" id="srcSimBtn" title="SIM: simulasi di layar, tanpa alat" class="px-2 py-0.5 rounded-sm text-xs font-mono font-bold tracking-wide transition-colors text-slate-500 dark:text-[#64748B]">SIM</button>
         </div>
 
         <button type="button" id="connPillBtn" class="h-7 px-2.5 rounded-sm bg-white dark:bg-[#080B0F] border border-slate-300 dark:border-[#1E293B] hover:border-sky-500 flex items-center gap-2 font-mono text-xs transition-colors" title="Konfigurasi &amp; Diagnostik Broker MQTT">
@@ -206,6 +217,10 @@
         <!-- Settings / LKPD / Audio / Theme -->
         <button type="button" id="openMqttModalBtn" class="w-7 h-7 rounded-sm border border-slate-300 dark:border-[#1E293B] bg-white dark:bg-[#080B0F] text-slate-600 dark:text-[#94A3B8] hover:border-sky-500 hover:text-sky-400 flex items-center justify-center transition-colors" title="Pengaturan Broker MQTT">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="openGuideBtn" title="Panduan cepat &amp; arti istilah" class="h-7 px-2 rounded-sm border border-slate-300 dark:border-[#1E293B] bg-white dark:bg-[#080B0F] text-slate-700 dark:text-[#94A3B8] hover:border-sky-500 hover:text-sky-400 font-mono text-[11px] font-semibold flex items-center gap-1 transition-colors">
+          <i data-lucide="circle-help" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">PANDUAN</span>
         </button>
         <button type="button" id="openLkpdBtn" class="h-7 px-2 rounded-sm border border-slate-300 dark:border-[#1E293B] bg-white dark:bg-[#080B0F] text-slate-700 dark:text-[#94A3B8] hover:border-sky-500 hover:text-sky-400 font-mono text-[11px] font-semibold flex items-center gap-1 transition-colors" title="Panduan Praktikum LKPD">
           <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
@@ -241,13 +256,13 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-[#EF4444] text-white">[51-TRIP]</span>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400">PROTEKSI IDMT TERKUNCI — RELAY BREAKER CB-23 TERBUKA</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400">MOTOR DIMATIKAN PROTEKSI — ARUS MELEBIHI BATAS. KURANGI BEBAN, LALU TEKAN RESET</h2>
           </div>
           <p id="tripBannerDetail" class="font-mono text-[11px] text-red-800 dark:text-red-300 mt-0.5 tabular-nums"></p>
         </div>
       </div>
       <button type="button" id="bannerResetBtn" class="px-3.5 py-1.5 rounded-sm bg-[#EF4444] hover:bg-red-600 text-white font-mono text-xs font-bold tracking-wider flex items-center justify-center gap-1.5 shrink-0 transition-colors">
-        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> RESET LATCH
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> RESET PROTEKSI
       </button>
     </div>
 
@@ -256,13 +271,19 @@
       <span>Sensor INA219 (SDA:21 / SCL:22) tidak merespons. Firmware melakukan auto-recovery tiap 5 detik.</span>
     </div>
 
+    <!-- RINGKASAN STATUS (bahasa sederhana) -->
+    <div id="plainStatus" data-k="idle" class="shrink-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-sm border border-slate-300 dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#11161F] px-3 py-2">
+      <span id="plainTitle" class="text-sm font-semibold text-slate-900 dark:text-[#E2E8F0]">Menunggu data dari alat</span>
+      <span id="plainDesc" class="text-[13px] text-slate-600 dark:text-[#94A3B8] leading-snug"></span>
+    </div>
+
     <!-- TOP TELEMETRY READOUT STRIP (ISA-101 High-Density) -->
     <section class="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
       <!-- Bus Voltage -->
       <div class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] px-3 py-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">BUS VOLTAGE</span>
-          <span class="font-mono text-[11px] text-slate-500 dark:text-[#64748B]">[V-BUS]</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">TEGANGAN</span>
+          <span class="font-mono text-[11px] text-slate-500 dark:text-[#64748B]">bus 12 V</span>
         </div>
         <div class="mt-1 flex items-baseline">
           <span id="kpiVoltage" class="font-mono text-[26px] leading-none font-bold tabular-nums text-slate-900 dark:text-[#E2E8F0]">0.0</span>
@@ -273,7 +294,7 @@
       <!-- Load Current -->
       <div id="kpiCurrentCard" class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] px-3 py-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">LOAD CURRENT</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">ARUS BEBAN</span>
           <span id="kpiRatioChip" class="font-mono text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8] tabular-nums">0.00×</span>
         </div>
         <div class="mt-1 flex items-baseline">
@@ -288,8 +309,8 @@
       <!-- Active Power -->
       <div class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] px-3 py-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">ACTIVE POWER</span>
-          <span class="font-mono text-[11px] text-slate-500 dark:text-[#64748B]">[P=V×I]</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">DAYA</span>
+          <span class="font-mono text-[11px] text-slate-500 dark:text-[#64748B]">V × I</span>
         </div>
         <div class="mt-1 flex items-baseline">
           <span id="kpiPower" class="font-mono text-[26px] leading-none font-bold tabular-nums text-slate-900 dark:text-[#E2E8F0]">0.000</span>
@@ -300,7 +321,7 @@
       <!-- PWM & Direction -->
       <div class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] px-3 py-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">DRIVE OUTPUT</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">KECEPATAN MOTOR</span>
           <span id="kpiModeChip" class="font-mono text-[11px] font-bold px-1.5 rounded-sm bg-slate-200 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1E293B] text-slate-600 dark:text-[#94A3B8]">WEB</span>
         </div>
         <div class="mt-1 flex items-baseline gap-1.5">
@@ -313,7 +334,7 @@
       <!-- IDMT Relay State -->
       <div id="kpiIdmtCard" class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] px-3 py-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">RELAY ANSI-51</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">PROTEKSI ARUS LEBIH</span>
           <span id="kpiThChip" class="font-mono text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8] tabular-nums">I_th 15 mA</span>
         </div>
         <div class="mt-1.5 flex items-center gap-2">
@@ -325,12 +346,12 @@
       <!-- Tactile Snapshot Logger Button -->
       <button type="button" id="quickLogBtn" class="hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] hover:bg-sky-50 dark:hover:bg-[#162030] border border-sky-600/50 dark:border-[#38BDF8]/50 px-3 py-2 flex flex-col justify-between text-left transition-colors active:translate-y-px">
         <div class="flex items-center justify-between w-full">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38BDF8]">DATA LOGGER</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38BDF8]">CATAT DATA</span>
           <span id="quickLogBadge" class="font-mono text-[10px] px-1.5 py-0.2 rounded-sm bg-slate-200 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1E293B] text-slate-700 dark:text-[#E2E8F0] tabular-nums">0</span>
         </div>
         <div class="mt-1 flex items-center gap-1.5 font-mono text-xs font-bold text-slate-900 dark:text-[#E2E8F0]">
           <i data-lucide="plus-square" class="w-4 h-4 text-sky-600 dark:text-[#38BDF8]"></i>
-          <span>CAPTURE POINT</span>
+          <span>CATAT SEKARANG</span>
         </div>
       </button>
     </section>
@@ -345,7 +366,7 @@
         <div class="hmi-panel shrink-0 rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] p-3 space-y-2.5">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1E293B] pb-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8] flex items-center gap-1.5">
-              <span class="font-mono text-[10px] text-sky-600 dark:text-[#38BDF8]">[CTRL-01]</span> MOTOR SWITCHGEAR
+              <span class="font-mono text-[10px] text-sky-600 dark:text-[#38BDF8]">[CTRL-01]</span> KONTROL MOTOR
             </h2>
             <span id="ctrlSourceTag" class="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-slate-200 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] text-slate-600 dark:text-[#94A3B8]">KIT01</span>
           </div>
@@ -361,27 +382,27 @@
             </button>
 
             <div class="grid grid-cols-2 gap-1 bg-slate-200 dark:bg-[#080B0F] p-0.5 rounded-sm border border-slate-300 dark:border-[#1A2230]">
-              <button type="button" id="dirCwBtn" class="rounded-sm font-mono text-xs font-bold transition-colors">FWD CW</button>
-              <button type="button" id="dirCcwBtn" class="rounded-sm font-mono text-xs font-bold transition-colors">REV CCW</button>
+              <button type="button" id="dirCwBtn" class="rounded-sm font-mono text-xs font-bold transition-colors">MAJU (CW)</button>
+              <button type="button" id="dirCcwBtn" class="rounded-sm font-mono text-xs font-bold transition-colors">MUNDUR (CCW)</button>
             </div>
           </div>
 
           <!-- Reference Source Selector: WEB vs POT -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold text-slate-600 dark:text-[#94A3B8]">
-              <span>SPEED REFERENCE</span>
-              <span id="modeHintLabel" class="font-mono text-sky-600 dark:text-[#38BDF8]">DIGITAL PWM</span>
+              <span>SUMBER KECEPATAN</span>
+              <span id="modeHintLabel" class="font-mono text-sky-600 dark:text-[#38BDF8]">DARI LAYAR WEB</span>
             </div>
             <div class="grid grid-cols-2 gap-1 bg-slate-200 dark:bg-[#080B0F] p-0.5 rounded-sm border border-slate-300 dark:border-[#1A2230]">
-              <button type="button" id="modeWebBtn" class="py-1.5 rounded-sm font-mono text-[11px] font-bold transition-colors">WEB [REMOTE]</button>
-              <button type="button" id="modePotBtn" class="py-1.5 rounded-sm font-mono text-[11px] font-bold transition-colors">POT [LOCAL 32]</button>
+              <button type="button" id="modeWebBtn" class="py-1.5 rounded-sm font-mono text-[11px] font-bold transition-colors">WEB (LAYAR)</button>
+              <button type="button" id="modePotBtn" class="py-1.5 rounded-sm font-mono text-[11px] font-bold transition-colors">POT (KNOB ALAT)</button>
             </div>
           </div>
 
           <!-- WEB Mode PWM Setpoint -->
           <div id="webSpeedPanel" class="p-2.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] space-y-2">
             <div class="flex items-baseline justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">PWM SETPOINT</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">KECEPATAN (PWM)</span>
               <div class="font-mono tabular-nums">
                 <span id="speedReadout" class="text-base font-bold text-slate-900 dark:text-[#E2E8F0]">0</span><span class="text-[11px] text-slate-500 dark:text-[#94A3B8] ml-0.5">%</span>
                 <span id="pwmRawReadout" class="text-xs text-slate-500 dark:text-[#94A3B8] ml-1.5">[0/255]</span>
@@ -422,7 +443,7 @@
         <div id="idmtRelayPanel" class="hmi-panel flex-1 flex flex-col gap-2.5 rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] p-3">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1E293B] pb-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8] flex items-center gap-1.5">
-              <span class="font-mono text-[11px] text-red-500">[51-IDMT]</span> OVERCURRENT RELAY
+              <span class="font-mono text-[11px] text-red-500">[51-IDMT]</span> PROTEKSI ARUS LEBIH
             </h2>
             <span id="relayElementBadge" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-200 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1E293B] text-slate-500 dark:text-[#94A3B8]">ARMED</span>
           </div>
@@ -430,7 +451,7 @@
           <!-- Pickup Threshold Setting -->
           <div class="space-y-1">
             <div class="flex items-baseline justify-between">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">PICKUP SETTING (I_th)</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">BATAS ARUS PROTEKSI (I_th)</span>
               <div class="font-mono tabular-nums">
                 <span id="thresholdReadout" class="text-base font-bold text-red-600 dark:text-[#EF4444]">15</span><span class="text-xs text-slate-500 dark:text-[#94A3B8] ml-1">mA</span>
               </div>
@@ -444,7 +465,7 @@
           <!-- IDMT Timing Integrator Well -->
           <div class="p-2.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] space-y-2">
             <div class="flex items-center justify-between font-mono text-[11px]">
-              <span class="text-slate-600 dark:text-[#94A3B8]">TRIP INTEGRATOR (500 / M² ms)</span>
+              <span class="text-slate-600 dark:text-[#94A3B8]">PENGHITUNG WAKTU TRIP</span>
               <span id="idmtTimerStatus" class="font-bold text-slate-500 dark:text-[#64748B] tabular-nums">IDLE</span>
             </div>
             <div class="w-full h-2 bg-slate-200 dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] overflow-hidden">
@@ -452,15 +473,15 @@
             </div>
             <div class="grid grid-cols-3 gap-1.5 pt-0.5 text-center font-mono">
               <div class="p-1.5 rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-200 dark:border-[#1E293B]">
-                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">MULTIPLE (M)</div>
+                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">RASIO ARUS (M)</div>
                 <div id="idmtRatioVal" class="text-sm font-bold tabular-nums mt-0.5">0.00×</div>
               </div>
               <div class="p-1.5 rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-200 dark:border-[#1E293B]">
-                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">CALC t_trip</div>
+                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">WAKTU TRIP</div>
                 <div id="idmtTimeVal" class="text-sm font-bold text-slate-500 dark:text-[#94A3B8] tabular-nums mt-0.5">∞</div>
               </div>
               <div class="p-1.5 rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-200 dark:border-[#1E293B]">
-                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">FLOOR t_min</div>
+                <div class="text-[10.5px] text-slate-500 dark:text-[#94A3B8]">WAKTU MIN.</div>
                 <div class="text-sm font-bold text-red-500 tabular-nums mt-0.5">80 ms</div>
               </div>
             </div>
@@ -469,32 +490,32 @@
           <!-- Relay Annunciator LED Matrix (SIPROTEC / ANSI-51 Standard) -->
           <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
             <div class="px-2 py-1.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] flex items-center justify-between">
-              <span class="text-slate-600 dark:text-[#94A3B8]">51-PICKUP</span>
+              <span class="text-slate-600 dark:text-[#94A3B8]">ARUS LEBIH</span>
               <span id="annPickupLed" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-[#334155]"></span>
             </div>
             <div class="px-2 py-1.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] flex items-center justify-between">
-              <span class="text-slate-600 dark:text-[#94A3B8]">51-TRIP LATCH</span>
+              <span class="text-slate-600 dark:text-[#94A3B8]">TRIP TERKUNCI</span>
               <span id="annTripLed" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-[#334155]"></span>
             </div>
             <div class="px-2 py-1.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] flex items-center justify-between">
-              <span class="text-slate-600 dark:text-[#94A3B8]">CB-23 COIL</span>
+              <span class="text-slate-600 dark:text-[#94A3B8]">BREAKER</span>
               <span id="annCbLed" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-[#334155]"></span>
             </div>
             <div class="px-2 py-1.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] flex items-center justify-between">
-              <span class="text-slate-600 dark:text-[#94A3B8]">INA219 I2C</span>
+              <span class="text-slate-600 dark:text-[#94A3B8]">SENSOR ARUS</span>
               <span id="annInaLed" class="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-[#334155]"></span>
             </div>
           </div>
 
           <!-- Last Fault Summary Record -->
           <div class="px-2.5 py-1.5 rounded-sm bg-slate-100 dark:bg-[#080B0F] border border-slate-300 dark:border-[#1A2230] flex items-center justify-between gap-2 font-mono text-[11px]">
-            <span class="text-slate-500 dark:text-[#64748B] shrink-0">LAST FAULT:</span>
-            <span id="lastFaultSummary" class="text-slate-600 dark:text-[#94A3B8] truncate tabular-nums">NO FAULT RECORDED</span>
+            <span class="text-slate-500 dark:text-[#64748B] shrink-0">GANGGUAN TERAKHIR:</span>
+            <span id="lastFaultSummary" class="text-slate-600 dark:text-[#94A3B8] truncate tabular-nums">BELUM ADA GANGGUAN</span>
           </div>
 
           <button type="button" id="resetBreakerBtn" class="mt-auto w-full h-9 px-3 rounded-sm border font-mono text-xs font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span id="resetBtnTxt">RESET BREAKER LATCH</span>
+            <span id="resetBtnTxt">RESET PROTEKSI</span>
           </button>
         </div>
 
@@ -502,13 +523,13 @@
         <div id="simLoadCard" class="hidden hmi-panel rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-[#F59E0B]/60 p-3.5 space-y-2.5">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#1E293B] pb-1.5">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-[#F59E0B] flex items-center gap-1.5">
-              <span class="font-mono text-[10px]">[SIM-LOAD]</span> VIRTUAL DYNAMOMETER
+              <span class="font-mono text-[10px]">[SIM-LOAD]</span> BEBAN MEKANIK (SIMULASI)
             </h2>
             <span id="mechLoadReadout" class="font-mono text-xs font-bold text-amber-700 dark:text-[#F59E0B] tabular-nums">0%</span>
           </div>
           <input type="range" id="mechLoadSlider" min="0" max="100" value="0" class="hmi-slider hmi-slider-amber">
           <button type="button" id="simulateStallBtn" class="w-full h-8 px-3 rounded-sm bg-[#EF4444]/15 hover:bg-[#EF4444] border border-[#EF4444]/60 text-red-600 dark:text-red-400 hover:text-white font-mono text-[11px] font-bold tracking-wider flex items-center justify-center gap-1.5 transition-colors">
-            <i data-lucide="zap-off" class="w-3.5 h-3.5"></i> INJECT ROTOR STALL FAULT
+            <i data-lucide="zap-off" class="w-3.5 h-3.5"></i> SIMULASIKAN ROTOR MACET
           </button>
         </div>
       </aside>
@@ -521,7 +542,7 @@
           <div class="px-3.5 py-2 border-b border-slate-200 dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-[#38BDF8]">[SLD-01]</span>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-[#E2E8F0]">POWER FLOW &amp; DIGITAL TWIN SCHEMATIC</h2>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-[#E2E8F0]">ALIRAN DAYA &amp; DIAGRAM ALAT (DIGITAL TWIN)</h2>
               <span class="hidden xl:inline font-mono text-[10px] text-slate-400 dark:text-[#64748B]">PSU → INA219 → L298N → CB-23 → MTR-N20</span>
             </div>
             <div class="flex items-center gap-2 font-mono text-[10px]">
@@ -778,14 +799,14 @@
           <div class="px-3 py-1.5 border-b border-slate-200 dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-[#080B0F]">
             <div class="flex items-center gap-1" role="tablist">
               <button type="button" data-subtab="trend" class="subtab-btn px-3 py-1 rounded-sm font-mono text-xs font-bold flex items-center gap-1.5 bg-white dark:bg-[#11161F] text-sky-700 dark:text-[#38BDF8] border border-slate-300 dark:border-[#1E293B]">
-                <i data-lucide="activity" class="w-3.5 h-3.5"></i> TREND LIVE
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i> GRAFIK LIVE
               </button>
               <button type="button" data-subtab="idmt" class="subtab-btn px-3 py-1 rounded-sm font-mono text-xs font-semibold flex items-center gap-1.5 text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#E2E8F0] border border-transparent">
                 <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> KURVA IDMT
                 <span id="tripCountBadge" class="hidden px-1 rounded-sm text-[10px] font-mono bg-[#EF4444] text-white">0</span>
               </button>
               <button type="button" data-subtab="logger" class="subtab-btn px-3 py-1 rounded-sm font-mono text-xs font-semibold flex items-center gap-1.5 text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#E2E8F0] border border-transparent">
-                <i data-lucide="table" class="w-3.5 h-3.5"></i> DATA LOGGER
+                <i data-lucide="table" class="w-3.5 h-3.5"></i> DATA TERCATAT
                 <span id="tabLogBadge" class="px-1 rounded-sm text-[10px] font-mono bg-slate-200 dark:bg-[#1E293B] text-slate-700 dark:text-[#E2E8F0] tabular-nums">0</span>
               </button>
             </div>
@@ -793,10 +814,10 @@
             <!-- Context Toolbar: Trend -->
             <div id="trendActions" class="flex items-center gap-1.5">
               <button type="button" id="toggleStreamBtn" class="px-2.5 py-1 rounded-sm font-mono text-[11px] font-semibold bg-white dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] hover:border-sky-500 flex items-center gap-1">
-                <i data-lucide="pause" class="w-3 h-3"></i> <span>HOLD</span>
+                <i data-lucide="pause" class="w-3 h-3"></i> <span>JEDA</span>
               </button>
               <button type="button" id="clearChartBtn" class="px-2.5 py-1 rounded-sm font-mono text-[11px] font-semibold bg-white dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] hover:border-sky-500">
-                CLEAR
+                HAPUS
               </button>
               <button type="button" id="exportPngBtn" class="px-2.5 py-1 rounded-sm font-mono text-[11px] font-bold bg-[#10B981]/15 border border-[#10B981]/50 text-emerald-700 dark:text-[#10B981] hover:bg-[#10B981] hover:text-white flex items-center gap-1 transition-colors">
                 <i data-lucide="image-down" class="w-3 h-3"></i> PNG
@@ -823,7 +844,7 @@
                 CSV (,)
               </button>
               <button type="button" id="clearLogsBtn" class="px-2.5 py-1 rounded-sm font-mono text-[11px] font-semibold text-red-500 hover:bg-red-500/10">
-                PURGE
+                HAPUS SEMUA
               </button>
             </div>
           </div>
@@ -844,10 +865,10 @@
               <div class="md:col-span-5 flex flex-col min-h-0 rounded-sm border border-slate-300 dark:border-[#1A2230] bg-white dark:bg-[#0B0F14] overflow-hidden">
                 <div class="shrink-0 px-2.5 py-1.5 border-b border-slate-200 dark:border-[#1E293B] flex items-center justify-between bg-slate-100 dark:bg-[#11161F]">
                   <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">[ALM-LOG] TRIP EVENTS</span>
-                  <button type="button" id="clearEventsBtn" class="font-mono text-[10px] text-slate-400 hover:text-red-500">CLEAR</button>
+                  <button type="button" id="clearEventsBtn" class="font-mono text-[10px] text-slate-400 hover:text-red-500">HAPUS</button>
                 </div>
                 <div id="tripEventList" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5 font-mono text-[11px]">
-                  <div class="text-center text-slate-400 dark:text-[#64748B] text-[11px] py-10">NO FAULT EVENTS RECORDED</div>
+                  <div class="text-center text-slate-400 dark:text-[#64748B] text-[11px] py-10">BELUM ADA TRIP TERCATAT</div>
                 </div>
               </div>
             </div>
@@ -860,16 +881,16 @@
                 <thead class="sticky top-0 bg-slate-100 dark:bg-[#11161F] font-mono text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#94A3B8] border-b border-slate-300 dark:border-[#1E293B]">
                   <tr>
                     <th class="py-1.5 px-3">NO</th>
-                    <th class="py-1.5 px-3">TIMESTAMP</th>
+                    <th class="py-1.5 px-3">WAKTU</th>
                     <th class="py-1.5 px-3">PWM (%)</th>
-                    <th class="py-1.5 px-3">VOLTAGE (V)</th>
-                    <th class="py-1.5 px-3">CURRENT (mA)</th>
-                    <th class="py-1.5 px-3">POWER (W)</th>
+                    <th class="py-1.5 px-3">TEGANGAN (V)</th>
+                    <th class="py-1.5 px-3">ARUS (mA)</th>
+                    <th class="py-1.5 px-3">DAYA (W)</th>
                   </tr>
                 </thead>
                 <tbody id="loggerTableBody" class="divide-y divide-slate-200 dark:divide-[#1E293B] font-mono text-xs tabular-nums">
                   <tr>
-                    <td colspan="6" class="py-10 text-center text-slate-400 dark:text-[#64748B] text-xs">NO DATA CAPTURED — CLICK [CAPTURE POINT] OR ENABLE [AUTO 1s]</td>
+                    <td colspan="6" class="py-10 text-center text-slate-400 dark:text-[#64748B] text-xs">BELUM ADA DATA — TEKAN [CATAT SEKARANG] ATAU AKTIFKAN [AUTO 1s]</td>
                   </tr>
                 </tbody>
               </table>
@@ -886,6 +907,40 @@
     <span>SYS: DT-MTR-01 // S2 PENDIDIKAN TEKNIK ELEKTRO FT UNY</span>
     <span>PEMBIMBING: IR. RUSTAM ASNAWI, ST., M.T., PH.D. • TIM: AHMAD HARIS YOGA PRATAMA &amp; BUDIYANTO</span>
   </footer>
+
+  <!-- ================= MODAL: PANDUAN CEPAT ================= -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-sm bg-[#F8FAFC] dark:bg-[#11161F] border border-slate-300 dark:border-[#1E293B] text-slate-800 dark:text-[#E2E8F0]">
+      <div class="px-4 py-2.5 border-b border-slate-200 dark:border-[#1E293B] flex items-center justify-between">
+        <h3 id="guideTitle" class="text-sm font-semibold">Panduan cepat</h3>
+        <button type="button" id="closeGuideBtn" aria-label="Tutup panduan" class="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-[#1E293B] text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="overflow-y-auto p-4 space-y-4 text-[13px] leading-relaxed">
+        <div>
+          <p class="font-semibold mb-1">Cara memakai</p>
+          <ol class="list-decimal pl-5 space-y-1 text-slate-600 dark:text-[#94A3B8]">
+            <li>Pilih sumber data di pojok atas: <b>LIVE</b> (alat asli lewat MQTT) atau <b>SIM</b> (simulasi tanpa alat).</li>
+            <li>Di panel <b>Kontrol Motor</b>, nyalakan CB-23, pilih arah putar, lalu atur kecepatan.</li>
+            <li>Atur <b>Batas Arus Proteksi</b>. Jika arus melewatinya, motor dimatikan otomatis (trip).</li>
+            <li>Baca ringkasan status, angka di bagian atas, diagram alat, dan grafik. Tekan <b>CATAT SEKARANG</b> untuk menyimpan data.</li>
+            <li>Jika trip: kurangi beban atau kecepatan, lalu tekan <b>RESET PROTEKSI</b>.</li>
+          </ol>
+        </div>
+        <div>
+          <p class="font-semibold mb-1">Arti istilah</p>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-slate-600 dark:text-[#94A3B8]">
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">PWM</dt><dd>Pengatur kecepatan motor. 0% berhenti, 100% penuh.</dd>
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">CB-23</dt><dd>Breaker: saklar pengaman yang memutus daya ke motor.</dd>
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">I_th</dt><dd>Batas arus. Di atas nilai ini relai mulai menghitung waktu trip.</dd>
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">M</dt><dd>Rasio arus terhadap batas. M = 2× berarti arus dua kali batas.</dd>
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">IDMT</dt><dd>Waktu trip makin singkat jika kelebihan arus makin besar.</dd>
+            <dt class="font-mono font-bold text-slate-800 dark:text-[#E2E8F0]">Trip</dt><dd>Pemutusan otomatis oleh proteksi, dan terkunci sampai di-reset.</dd>
+          </dl>
+        </div>
+        <p class="text-slate-600 dark:text-[#94A3B8]"><b class="text-slate-800 dark:text-[#E2E8F0]">Warna:</b> biru/abu = normal, kuning = mendekati batas, merah = gangguan.</p>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= MODAL: MQTT BROKER CONFIG ================= -->
   <div id="mqttModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
@@ -958,11 +1013,11 @@
           </label>
           <label class="flex items-start gap-2 cursor-pointer">
             <input type="checkbox" data-lkpd="p1_2" class="lkpd-check mt-0.5 accent-sky-500">
-            <span>Pada mode <strong>WEB [REMOTE]</strong>, uji PWM <strong>25%, 50%, 75%, 100%</strong> dan tekan <strong>CAPTURE POINT</strong> untuk mencatat PWM, Tegangan, Arus, dan Daya.</span>
+            <span>Pada mode <strong>WEB (LAYAR)</strong>, uji PWM <strong>25%, 50%, 75%, 100%</strong> dan tekan <strong>CATAT SEKARANG</strong> untuk mencatat PWM, Tegangan, Arus, dan Daya.</span>
           </label>
           <label class="flex items-start gap-2 cursor-pointer">
             <input type="checkbox" data-lkpd="p1_3" class="lkpd-check mt-0.5 accent-sky-500">
-            <span>Uji pembalikan <strong>FWD CW ↔ REV CCW</strong> (amati LED <code>IN1/IN2</code> pada <code>[L298N]</code>), lalu alihkan ke <strong>POT [LOCAL 32]</strong> dan putar potensiometer fisik.</span>
+            <span>Uji pembalikan <strong>MAJU (CW) ↔ MUNDUR (CCW)</strong> (amati LED <code>IN1/IN2</code> pada <code>[L298N]</code>), lalu alihkan ke <strong>POT (KNOB ALAT)</strong> dan putar potensiometer fisik.</span>
           </label>
         </div>
 
@@ -978,7 +1033,7 @@
           </label>
           <label class="flex items-start gap-2 cursor-pointer">
             <input type="checkbox" data-lkpd="p2_3" class="lkpd-check mt-0.5 accent-sky-500">
-            <span>Verifikasi catatan di <strong>[ALM-LOG]</strong>, tekan <strong>RESET BREAKER LATCH</strong>, lalu unduh <strong>PNG</strong> grafik dan <strong>CSV ID (;)</strong>.</span>
+            <span>Verifikasi catatan di <strong>[ALM-LOG]</strong>, tekan <strong>RESET PROTEKSI</strong>, lalu unduh <strong>PNG</strong> grafik dan <strong>CSV ID (;)</strong>.</span>
           </label>
         </div>
       </div>
@@ -1410,7 +1465,7 @@
         }
         if (!list) return;
         if (state.tripEvents.length === 0) {
-          list.innerHTML = '<div class="text-center text-slate-400 dark:text-[#64748B] text-[11px] py-10">NO FAULT EVENTS RECORDED</div>';
+          list.innerHTML = '<div class="text-center text-slate-400 dark:text-[#64748B] text-[11px] py-10">BELUM ADA TRIP TERCATAT</div>';
           return;
         }
         list.innerHTML = state.tripEvents.map(ev => `
@@ -1444,7 +1499,7 @@
         document.getElementById('quickLogBadge').textContent = cnt;
         document.getElementById('tabLogBadge').textContent = cnt;
         if (state.logs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400 dark:text-[#64748B] text-xs">NO DATA CAPTURED — CLICK [CAPTURE POINT] OR ENABLE [AUTO 1s]</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400 dark:text-[#64748B] text-xs">BELUM ADA DATA — TEKAN [CATAT SEKARANG] ATAU AKTIFKAN [AUTO 1s]</td></tr>';
           return;
         }
         tbody.innerHTML = state.logs.map((r, i) => `
@@ -1489,6 +1544,23 @@
         const loadPct = Math.min(100, Math.round(ratio * 100));
         const isPickup = !state.tripped && state.relay && ratio >= 1.0 && state.currentMa >= 5;
         const isPreWarn = !state.tripped && !isPickup && state.relay && ratio >= 0.8;
+        // Ringkasan status dalam bahasa sederhana
+        {
+          const box = document.getElementById('plainStatus');
+          const th = Math.round(state.thresholdMa), cur = state.currentMa.toFixed(1);
+          let k = 'idle', t, d;
+          if (!hwOnline) { t = 'Menunggu data dari alat'; d = 'Belum ada data dari trainer kit. Cek koneksi lewat tombol pengaturan, atau pilih SIM di pojok atas untuk mencoba tanpa alat.'; }
+          else if (!state.relay) { t = 'Breaker OFF — motor tidak diberi daya'; d = 'Tekan tombol CB-23 di panel Kontrol Motor untuk menyalakan.'; }
+          else if (isPickup) { k = 'fault'; t = 'Arus melewati batas!'; d = `Arus ${cur} mA melebihi batas ${th} mA. Makin besar kelebihannya, makin cepat motor dimatikan otomatis.`; }
+          else if (isPreWarn) { k = 'warn'; t = 'Arus mendekati batas'; d = `Arus ${cur} mA = ${loadPct}% dari batas ${th} mA. Kurangi beban atau kecepatan agar tidak trip.`; }
+          else if (state.speed <= 0) { t = 'Siap — motor masih diam'; d = state.mode === 'POT' ? 'Putar potensiometer pada alat untuk menjalankan motor.' : 'Geser slider kecepatan atau pilih 25–100% untuk menjalankan motor.'; }
+          else { k = 'ok'; t = 'Motor berjalan normal'; d = `Arus ${cur} mA = ${loadPct}% dari batas proteksi (${th} mA). Putaran ${state.direction === 'CCW' ? 'berlawanan jarum jam (CCW)' : 'searah jarum jam (CW)'}.`; }
+          box.classList.toggle('hidden', state.tripped);
+          box.dataset.k = k;
+          const tEl = document.getElementById('plainTitle'), dEl = document.getElementById('plainDesc');
+          if (tEl.textContent !== t) tEl.textContent = t;
+          if (dEl.textContent !== d) dEl.textContent = d;
+        }
 
         // Sound icons
         document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundEnabled);
@@ -1557,7 +1629,7 @@
           const peak = state.lastTripPeakMa > 0 ? state.lastTripPeakMa.toFixed(1) : state.thresholdMa.toFixed(1);
           const delay = state.lastTripDelayMs || 120;
           document.getElementById('tripBannerDetail').textContent =
-            `I_peak = ${peak} mA ≥ I_th ${Math.round(state.thresholdMa)} mA (M = ${(peak / state.thresholdMa).toFixed(2)}×) | TRIP TIME = ${delay} ms | GPIO 23 OPEN`;
+            `Arus puncak ${peak} mA melewati batas ${Math.round(state.thresholdMa)} mA (${(peak / state.thresholdMa).toFixed(2)}× batas) • trip dalam ${delay} ms • breaker terbuka`;
         }
         document.getElementById('inaFaultBanner').classList.toggle('hidden', isSim || !hwOnline || state.inaOk);
 
@@ -1640,7 +1712,7 @@
           (state.mode === 'WEB' ? 'bg-slate-800 dark:bg-[#1E293B] text-white dark:text-[#38BDF8]' : 'text-slate-500 dark:text-[#64748B]');
         document.getElementById('modePotBtn').className = 'py-1.5 rounded-sm font-mono text-[11px] font-bold transition-colors ' +
           (state.mode === 'POT' ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-500 dark:text-[#64748B]');
-        document.getElementById('modeHintLabel').textContent = state.mode === 'WEB' ? 'DIGITAL PWM' : 'ANALOG GPIO 32';
+        document.getElementById('modeHintLabel').textContent = state.mode === 'WEB' ? 'DARI LAYAR WEB' : 'DARI POTENSIOMETER';
 
         document.getElementById('webSpeedPanel').classList.toggle('hidden', state.mode !== 'WEB');
         document.getElementById('potSpeedPanel').classList.toggle('hidden', state.mode !== 'POT');
@@ -1734,7 +1806,7 @@
           lfEl.textContent = `${last.time} • ${last.peakMa} mA (${last.delayMs} ms)`;
           lfEl.className = 'text-red-600 dark:text-[#EF4444] font-bold truncate tabular-nums';
         } else {
-          lfEl.textContent = 'NO FAULT RECORDED';
+          lfEl.textContent = 'BELUM ADA GANGGUAN';
           lfEl.className = 'text-slate-600 dark:text-[#94A3B8] truncate tabular-nums';
         }
 
@@ -2446,7 +2518,7 @@
         });
         document.getElementById('toggleStreamBtn').addEventListener('click', () => {
           state.streaming = !state.streaming;
-          document.getElementById('toggleStreamBtn').querySelector('span').textContent = state.streaming ? 'HOLD' : 'RUN';
+          document.getElementById('toggleStreamBtn').querySelector('span').textContent = state.streaming ? 'JEDA' : 'LANJUT';
         });
         document.getElementById('clearChartBtn').addEventListener('click', () => {
           chartLabels.length = 0; chartCurr.length = 0; chartTh.length = 0; chartPow.length = 0;
@@ -2501,5 +2573,17 @@
       });
     })();
   </script>
+<script>
+(function () {
+  var m = document.getElementById('guideModal');
+  function openG() { m.classList.remove('hidden'); try { localStorage.setItem('hmi_guide_seen', '1'); } catch (e) {} }
+  function closeG() { m.classList.add('hidden'); }
+  document.getElementById('openGuideBtn').addEventListener('click', openG);
+  document.getElementById('closeGuideBtn').addEventListener('click', closeG);
+  m.addEventListener('click', function (e) { if (e.target === m) closeG(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeG(); });
+  try { if (!localStorage.getItem('hmi_guide_seen')) setTimeout(openG, 700); } catch (e) {}
+})();
+</script>
 </body>
 </html>
